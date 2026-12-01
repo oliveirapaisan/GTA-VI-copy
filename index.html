@@ -11,8 +11,8 @@
 if(!window.THREE){document.getElementById('loading').textContent='No se ha podido cargar el motor 3D. Comprueba internet.';return}
 const T=THREE,scene=new T.Scene();scene.background=new T.Color(0x9bd5ed);scene.fog=new T.Fog(0x9bd5ed,400,1700);
 const camera=new T.PerspectiveCamera(62,innerWidth/innerHeight,.1,3500);
-const renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
-scene.add(new T.HemisphereLight(0xd8efff,0x59674a,1.6));const sun=new T.DirectionalLight(0xffdfae,2.1);sun.position.set(-500,700,400);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.physicallyCorrectLights=true;renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+scene.add(new T.HemisphereLight(0xd8efff,0x59674a,1.6));const sun=new T.DirectionalLight(0xffdfae,2.1);sun.position.set(-500,700,400);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-650;sun.shadow.camera.right=650;sun.shadow.camera.top=650;sun.shadow.camera.bottom=-650;sun.shadow.camera.near=1;sun.shadow.camera.far=1800;sun.shadow.bias=-0.00018;scene.add(sun);const fill=new T.DirectionalLight(0xb9d8ff,.55);fill.position.set(450,260,-500);scene.add(fill);
 const material=(c,r=.85)=>new T.MeshStandardMaterial({color:c,roughness:r});
 const mats={grass:material(0x67965b),road:material(0x30363c),side:material(0xbab6aa),sand:material(0xdac28e),water:material(0x278eae),white:material(0xecece4),yellow:material(0xf6cb46),tree:material(0x287342),trunk:material(0x765034)};
 function tileTexture(base,kind){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,512,512);if(kind==='road'){for(let i=0;i<18000;i++){let v=Math.random()*65;g.fillStyle='rgba('+v+','+v+','+v+',.20)';let x=Math.random()*512,y=Math.random()*512;g.fillRect(x,y,1+Math.random()*2,1+Math.random()*2)}for(let i=0;i<90;i++){g.strokeStyle='rgba(190,190,180,.07)';g.lineWidth=1;g.beginPath();g.moveTo(Math.random()*512,Math.random()*512);g.lineTo(Math.random()*512,Math.random()*512);g.stroke()}}else{for(let i=0;i<26000;i++){let v=Math.random()*90;g.fillStyle='rgba('+v+','+v+','+v+',.12)';g.fillRect(Math.random()*512,Math.random()*512,2,2)}}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(18,18);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t}
@@ -68,7 +68,40 @@ for(let x=650;x<1050;x+=100)for(let z=400;z<900;z+=100){let house=block(x,z,45,1
 const cloudMat=new T.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.72,roughness:1});
 const clouds=[];for(let i=0;i<24;i++){let g=new T.Group();for(let j=0;j<5;j++){let puff=new T.Mesh(new T.SphereGeometry(18+Math.random()*16,10,8),cloudMat);puff.position.set((j-2)*19,Math.random()*8,Math.random()*8);g.add(puff)}g.position.set((Math.random()-.5)*2300,180+Math.random()*130,(Math.random()-.5)*2200);g.scale.set(1.7,.45,1);scene.add(g);clouds.push(g)}
 // Vehicle model: body, cabin, wheels, headlamps
-function carModel(color){let g=new T.Group();let bm=material(color,.4),wm=material(0x172025,.35),glass=material(0x9bbdcb,.3);let body=new T.Mesh(new T.BoxGeometry(4.5,1.5,8),bm);body.position.y=1.25;body.castShadow=true;g.add(body);let cabin=new T.Mesh(new T.BoxGeometry(3.5,1.4,4),glass);cabin.position.set(0,2.1,-.35);g.add(cabin);for(let sx of [-2.25,2.25])for(let sz of [-2.6,2.6]){let wheel=new T.Mesh(new T.CylinderGeometry(.72,.72,.55,14),wm);wheel.rotation.z=Math.PI/2;wheel.position.set(sx,.72,sz);g.add(wheel)}let lamps=material(0xfff0b5);for(let sx of [-1.4,1.4]){let lamp=new T.Mesh(new T.BoxGeometry(.65,.3,.2),lamps);lamp.position.set(sx,1.35,4.05);g.add(lamp)}scene.add(g);return g}
+function carModel(color){
+ let g=new T.Group();
+ const bm=material(color,.32),rubber=material(0x101419,.92),rim=material(0x9ca6aa,.28),glass=new T.MeshPhysicalMaterial({color:0x5d8797,roughness:.16,metalness:.18,transparent:true,opacity:.76}),chrome=material(0x9ca5a7,.25),lamp=new T.MeshStandardMaterial({color:0xfff4d2,emissive:0xffe6a1,emissiveIntensity:1.5}),tail=new T.MeshStandardMaterial({color:0xc9251e,emissive:0x9d0805,emissiveIntensity:.7});
+ function part(geo,mat,x,y,z){const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
+ part(new T.BoxGeometry(4.45,1.05,7.8),bm,0,1.12,0);
+ part(new T.BoxGeometry(4.25,.42,2.1),bm,0,1.67,2.72);
+ part(new T.BoxGeometry(4.2,.38,1.65),bm,0,1.62,-3.05);
+ part(new T.BoxGeometry(3.55,1.22,3.55),glass,0,2.18,-.15);
+ part(new T.BoxGeometry(3.68,.16,3.7),bm,0,2.82,-.15);
+ part(new T.BoxGeometry(3.28,.92,.09),glass,0,2.2,1.66).rotation.x=-.22;
+ part(new T.BoxGeometry(3.28,.88,.09),glass,0,2.17,-1.96).rotation.x=.22;
+ for(let side of [-1,1]){
+  part(new T.BoxGeometry(.08,1.02,2.75),glass,side*1.79,2.2,-.12);
+  part(new T.BoxGeometry(.12,1.25,.14),bm,side*1.82,2.15,1.45);
+  part(new T.BoxGeometry(.12,1.25,.14),bm,side*1.82,2.15,-1.62);
+  part(new T.BoxGeometry(.12,.22,7.5),chrome,side*2.22,1.18,0);
+  part(new T.BoxGeometry(.16,.12,.42),chrome,side*2.28,1.55,.55);
+ }
+ for(let sx of [-2.18,2.18])for(let sz of [-2.55,2.55]){
+  const tire=part(new T.CylinderGeometry(.76,.76,.48,24),rubber,sx,.76,sz);tire.rotation.z=Math.PI/2;
+  const hub=part(new T.CylinderGeometry(.39,.39,.5,20),rim,sx,.76,sz);hub.rotation.z=Math.PI/2;
+  const center=part(new T.CylinderGeometry(.13,.13,.52,16),chrome,sx,.76,sz);center.rotation.z=Math.PI/2;
+ }
+ for(let sx of [-1.48,1.48]){
+  part(new T.BoxGeometry(.72,.3,.12),lamp,sx,1.38,3.94);
+  part(new T.BoxGeometry(.62,.27,.12),tail,sx,1.35,-3.94);
+  part(new T.BoxGeometry(.12,.22,.12),chrome,sx,1.75,3.93);
+ }
+ part(new T.BoxGeometry(1.55,.32,.1),material(0x20272a,.4),0,1.17,3.98);
+ part(new T.BoxGeometry(3.9,.2,.24),chrome,0,.72,3.98);
+ part(new T.BoxGeometry(3.9,.2,.24),chrome,0,.72,-3.98);
+ part(new T.BoxGeometry(.8,.08,.08),chrome,0,1.25,4.05);
+ scene.add(g);return g
+}
 let player={x:0,z:0,heading:0},car=null,traffic=[];for(let i=0;i<35;i++){let v=carModel([0xd84b42,0xe9e9e9,0x307bd1,0xe3b344,0x20232b,0x41a77d,0xc5c7c7][i%7]);let lane=Math.floor(Math.random()*9)-4,road=Math.floor(Math.random()*9)-4,axis=i%2;v.position.set(axis?lane*275+7:road*275,0,axis?road*275:lane*275+7);v.rotation.y=axis?Math.PI/2:0;v.userData.axis=axis;v.userData.dir=(i%3===0?-1:1);v.userData.speed=.35+Math.random()*.55;traffic.push(v)}
 // Stylized player
 let playerModel=new T.Group();let shirt=mesh(new T.BoxGeometry(.85,1.4,.55),material(0x2674c7),0,1.5,0);shirt.position.set(0,0,0);playerModel.add(shirt);let head=mesh(new T.SphereGeometry(.42,16,12),material(0xf0c5a1),0,2.65,0);playerModel.add(head);scene.add(playerModel);
