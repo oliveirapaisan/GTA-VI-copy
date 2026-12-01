@@ -166,9 +166,12 @@ func _spawn_pedestrians() -> void:
     for i in range(26):
         var npc := NPC_SCRIPT.new()
         npc.name = "Pedestrian_%02d" % i
-        npc.position = Vector3(rng.randf_range(-570, 570), 0, rng.randf_range(-570, 570))
-        if abs(npc.position.x) < 28 or abs(npc.position.z) < 28:
-            npc.position.x += 32
+        var street_lane := float(rng.randi_range(-4, 4)) * 150.0
+        var sidewalk_offset := 12.0 if rng.randf() < 0.5 else -12.0
+        if i % 2 == 0:
+            npc.position = Vector3(street_lane + sidewalk_offset, 0, rng.randf_range(-570, 570))
+        else:
+            npc.position = Vector3(rng.randf_range(-570, 570), 0, street_lane + sidewalk_offset)
         npc.shirt_color = Color.from_hsv(rng.randf(), 0.42, rng.randf_range(0.35, 0.85))
         add_child(npc)
         var collision := CollisionShape3D.new()
@@ -185,10 +188,10 @@ func _spawn_cars() -> void:
         var x := float(rng.randi_range(-4, 4)) * 150.0
         var z := rng.randf_range(-600, 600)
         if i % 2 == 0:
-            x += 12
+            x += 4
         else:
             x = rng.randf_range(-600, 600)
-            z = float(rng.randi_range(-4, 4)) * 150.0 + 12
+            z = float(rng.randi_range(-4, 4)) * 150.0 + 4
         _car(Vector3(x, 0, z), colors[i % colors.size()], i % 2 == 0)
 
 func _car(pos: Vector3, color: Color, along_z: bool) -> void:
