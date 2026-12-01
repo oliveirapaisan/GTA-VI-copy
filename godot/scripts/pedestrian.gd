@@ -33,7 +33,7 @@ func _physics_process(delta: float) -> void:
         look_at(global_position + Vector3(velocity.x, 0, velocity.z), Vector3.UP)
     var stride := sin(Time.get_ticks_msec() * 0.009) * 0.48 if moving else 0.0
     for i in range(limbs.size()):
-        limbs[i].rotation.x = stride if i % 2 == 0 else -stride
+        limbs[i].rotation.x = stride if i == 0 or i == 3 else -stride
 
 func _add_box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
     var m := MeshInstance3D.new()
