@@ -31,7 +31,7 @@ func _setup_controls() -> void:
     var bindings := {
         "move_left": KEY_A, "move_right": KEY_D,
         "move_forward": KEY_W, "move_back": KEY_S,
-        "run": KEY_SHIFT, "jump": KEY_SPACE
+        "jump": KEY_SPACE
     }
     for action in bindings:
         if not InputMap.has_action(action):
@@ -76,7 +76,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
     var input_2d := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var direction := (transform.basis * Vector3(input_2d.x, 0, input_2d.y)).normalized()
-    var target_speed := run_speed if Input.is_action_pressed("run") else walk_speed
+    var target_speed := run_speed if Input.is_key_pressed(KEY_SHIFT) else walk_speed
     var target := direction * target_speed
     velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
     velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
