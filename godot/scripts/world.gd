@@ -165,7 +165,7 @@ func _spawn_pedestrians() -> void:
     for i in range(26):
         var npc := NPC_SCRIPT.new()
         npc.name = "Pedestrian_%02d" % i
-        npc.position = Vector3(rng.randf_range(-570, 570), 0.35, rng.randf_range(-570, 570))
+        npc.position = Vector3(rng.randf_range(-570, 570), 0, rng.randf_range(-570, 570))
         if abs(npc.position.x) < 28 or abs(npc.position.z) < 28:
             npc.position.x += 32
         npc.shirt_color = Color.from_hsv(rng.randf(), 0.42, rng.randf_range(0.35, 0.85))
@@ -175,6 +175,7 @@ func _spawn_pedestrians() -> void:
         capsule.radius = 0.24
         capsule.height = 1.7
         collision.shape = capsule
+        collision.position.y = 0.85
         npc.add_child(collision)
 
 func _spawn_cars() -> void:
@@ -187,7 +188,7 @@ func _spawn_cars() -> void:
         else:
             x = rng.randf_range(-600, 600)
             z = float(rng.randi_range(-4, 4)) * 150.0 + 12
-        _car(Vector3(x, 0.65, z), colors[i % colors.size()], i % 2 == 0)
+        _car(Vector3(x, 0, z), colors[i % colors.size()], i % 2 == 0)
 
 func _car(pos: Vector3, color: Color, along_z: bool) -> void:
     var root := Node3D.new()
