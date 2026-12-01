@@ -6,7 +6,7 @@
 #top{position:absolute;left:16px;top:16px}#logo{font-size:28px;font-weight:900;letter-spacing:4px;color:#ffd47c}#stats{margin-top:7px;font-size:15px}#mission{position:absolute;left:16px;top:115px;max-width:330px;font-size:14px;line-height:1.5}#map{position:absolute;right:16px;top:16px;width:190px;height:190px;border:2px solid #fff;border-radius:12px;background:#102e38}#help{position:absolute;bottom:16px;left:16px;font-size:13px;line-height:1.6}#toast{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);font-size:25px;font-weight:bold;text-shadow:0 3px 10px #000;display:none}#loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#f4b77d,#75c5e1);font-size:24px;z-index:5;color:#142c3a}#maplabel{position:absolute;right:20px;top:215px;font-size:11px;color:white;text-shadow:0 1px 3px black;text-align:right}
 </style></head><body><div id="loading">GENERANDO LEONIDA…</div><div id="ui"><div id="top" class="glass"><div id="logo">LEONIDA</div><div style="font-size:11px;letter-spacing:2px">OPEN WORLD • FAN PROJECT</div><div id="stats">💵 $2,500　🚗 A pie</div></div><div id="mission" class="glass">📍 <b>Explora Leonida</b><br>Ve al primer marcador dorado para iniciar.</div><canvas id="map" width="190" height="190"></canvas><div id="maplabel">MINIMAPA</div><div id="help" class="glass">WASD / flechas: moverse y conducir<br>SHIFT: correr · E: entrar / salir<br>En coche: acelerar, frenar y girar</div><div id="toast"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script><script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script><script>
 (()=>{try{
 if(!window.THREE){document.getElementById('loading').textContent='No se ha podido cargar el motor 3D. Comprueba internet.';return}
 const T=THREE,scene=new T.Scene();scene.background=new T.Color(0x9bd5ed);scene.fog=new T.Fog(0x9bd5ed,400,1700);
@@ -72,23 +72,49 @@ function carModel(color){let g=new T.Group();let bm=material(color,.4),wm=materi
 let player={x:0,z:0,heading:0},car=null,traffic=[];for(let i=0;i<35;i++){let v=carModel([0xd84b42,0xe9e9e9,0x307bd1,0xe3b344,0x20232b,0x41a77d,0xc5c7c7][i%7]);let lane=Math.floor(Math.random()*9)-4,road=Math.floor(Math.random()*9)-4,axis=i%2;v.position.set(axis?lane*275+7:road*275,0,axis?road*275:lane*275+7);v.rotation.y=axis?Math.PI/2:0;v.userData.axis=axis;v.userData.dir=(i%3===0?-1:1);v.userData.speed=.35+Math.random()*.55;traffic.push(v)}
 // Stylized player
 let playerModel=new T.Group();let shirt=mesh(new T.BoxGeometry(.85,1.4,.55),material(0x2674c7),0,1.5,0);shirt.position.set(0,0,0);playerModel.add(shirt);let head=mesh(new T.SphereGeometry(.42,16,12),material(0xf0c5a1),0,2.65,0);playerModel.add(head);scene.add(playerModel);
-// Personaje 3D detallado con animaciones GLB (si hay conexión)
+// Personaje principal: modelo humano civil riggeado con texturas y animaciones reales
 let realisticPlayer=null,playerMixer=null,playerActions={},activePlayerAction=null;
+function setPlayerAnimation(name){
+ if(!playerMixer||!playerActions[name]||activePlayerAction===playerActions[name])return;
+ const next=playerActions[name];next.reset().fadeIn(.22).play();if(activePlayerAction)activePlayerAction.fadeOut(.22);activePlayerAction=next;
+}
+const crowdMixers=[];
+const characterFiles=[
+ 'https://models.vinish.dev/people/casual-man.glb',
+ 'https://models.vinish.dev/people/casual-woman.glb',
+ 'https://models.vinish.dev/people/business-man.glb',
+ 'https://models.vinish.dev/people/business-woman.glb',
+ 'https://models.vinish.dev/people/construction-worker.glb',
+ 'https://models.vinish.dev/people/doctor.glb',
+ 'https://models.vinish.dev/people/runner-woman.glb'
+];
+function loadGLB(url){return new Promise((resolve,reject)=>new T.GLTFLoader().load(url,resolve,undefined,reject))}
 if(T.GLTFLoader){
- const characterLoader=new T.GLTFLoader();
- characterLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',gltf=>{
-  realisticPlayer=gltf.scene;realisticPlayer.scale.setScalar(1.65);
+ Promise.all(characterFiles.map(url=>loadGLB(url).catch(err=>{console.warn('Modelo no disponible:',url,err);return null}))).then(people=>{
+  const usable=people.filter(Boolean);
+  if(!usable.length)return;
+  const hero=usable[0];
+  realisticPlayer=hero.scene;
+  realisticPlayer.scale.setScalar(1.0);
   realisticPlayer.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
   realisticPlayer.position.set(player.x,0,player.z);scene.add(realisticPlayer);scene.remove(playerModel);
   playerMixer=new T.AnimationMixer(realisticPlayer);
-  gltf.animations.forEach(clip=>{playerActions[clip.name]=playerMixer.clipAction(clip)});
-  const idle=playerActions['Idle']||Object.values(playerActions)[0];
+  hero.animations.forEach(clip=>{playerActions[clip.name]=playerMixer.clipAction(clip)});
+  const idle=playerActions.Idle||(hero.animations.length&&playerMixer.clipAction(hero.animations[0]));
   if(idle){idle.play();activePlayerAction=idle}
- },undefined,err=>console.warn('No se pudo cargar el personaje 3D:',err));
-}
-function setPlayerAnimation(name){
- if(!playerMixer||!playerActions[name]||activePlayerAction===playerActions[name])return;
- const next=playerActions[name];next.reset().fadeIn(.2).play();if(activePlayerAction)activePlayerAction.fadeOut(.2);activePlayerAction=next;
+  pedestrians.forEach((p,i)=>{
+   const source=usable[(i+1)%usable.length];
+   const clone=T.SkeletonUtils?T.SkeletonUtils.clone(source.scene):source.scene.clone(true);
+   clone.scale.setScalar(1.0);clone.position.copy(p.g.position);
+   clone.rotation.y=p.axis?(p.dir>0?Math.PI/2:-Math.PI/2):(p.dir>0?0:Math.PI);
+   clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+   scene.add(clone);scene.remove(p.g);p.model=clone;
+   const mixer=new T.AnimationMixer(clone),actions={};
+   source.animations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip)});
+   const walk=actions.Walk||(source.animations.length&&mixer.clipAction(source.animations[0]));
+   if(walk)walk.play();p.modelMixer=mixer;crowdMixers.push(mixer);
+  });
+ }).catch(err=>console.warn('No se pudieron cargar los personajes:',err));
 }
 // Peatones con cuerpo, cabeza y extremidades animadas
 const pedestrians=[];
@@ -112,11 +138,11 @@ function interact(){if(car){player.x=car.position.x+5;player.z=car.position.z+4;
 function update(){
  const now=Date.now()*.006;
  clouds.forEach(c=>{c.position.x+=.035;if(c.position.x>1350)c.position.x=-1350});traffic.forEach(v=>{if(v===car)return;let a=v.userData.axis,dir=v.userData.dir,sp=v.userData.speed;if(a){v.position.x+=dir*sp;if(v.position.x>1250)v.position.x=-1250;if(v.position.x< -1250)v.position.x=1250}else{v.position.z+=dir*sp;if(v.position.z>1250)v.position.z=-1250;if(v.position.z< -1250)v.position.z=1250}});
- pedestrians.forEach(p=>{p.phase+=.09;let step=Math.sin(p.phase)*.42;if(p.axis){p.g.position.x+=p.dir*.18;if(p.g.position.x>1220)p.g.position.x=-1220;if(p.g.position.x< -1220)p.g.position.x=1220}else{p.g.position.z+=p.dir*.18;if(p.g.position.z>1220)p.g.position.z=-1220;if(p.g.position.z< -1220)p.g.position.z=1220}p.arms.forEach((a,i)=>a.rotation.x=(i?1:-1)*step);p.legs.forEach((l,i)=>l.rotation.x=(i?-1:1)*step);});
+ pedestrians.forEach(p=>{p.phase+=.09;let step=Math.sin(p.phase)*.42;if(p.axis){p.g.position.x+=p.dir*.18;if(p.g.position.x>1220)p.g.position.x=-1220;if(p.g.position.x< -1220)p.g.position.x=1220}else{p.g.position.z+=p.dir*.18;if(p.g.position.z>1220)p.g.position.z=-1220;if(p.g.position.z< -1220)p.g.position.z=1220}if(p.arms)p.arms.forEach((a,i)=>a.rotation.x=(i?1:-1)*step);if(p.legs)p.legs.forEach((l,i)=>l.rotation.x=(i?-1:1)*step);if(p.model){p.model.position.copy(p.g.position);p.model.rotation.y=p.axis?(p.dir>0?Math.PI/2:-Math.PI/2):(p.dir>0?0:Math.PI)}});
  let speed=car?0.0:(keys.shift?3.5:2.1);if(!car){let dx=0,dz=0;if(keys.w||keys.arrowup)dz-=1;if(keys.s||keys.arrowdown)dz+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;let len=Math.hypot(dx,dz)||1;player.x+=dx/len*speed;player.z+=dz/len*speed;playerModel.position.set(player.x,0,player.z);if(realisticPlayer){realisticPlayer.position.set(player.x,0,player.z);if(dx||dz){realisticPlayer.rotation.y=Math.atan2(dx,dz);setPlayerAnimation(keys.shift?'Run':'Walk')}else setPlayerAnimation('Idle')}if(dx||dz){playerModel.rotation.y=Math.atan2(dx,dz);shirt.rotation.x=Math.sin(Date.now()*.012)*.12;}}else{if(keys.a||keys.arrowleft)car.rotation.y+=.045;if(keys.d||keys.arrowright)car.rotation.y-=.045;let forward=(keys.w||keys.arrowup )?3.2:(keys.s||keys.arrowdown)?-1.8:0;car.position.x-=Math.sin(car.rotation.y)*forward;car.position.z-=Math.cos(car.rotation.y)*forward;player.x=car.position.x;player.z=car.position.z}
 player.x=Math.max(-1250,Math.min(1250,player.x));player.z=Math.max(-1250,Math.min(1250,player.z));let p=car||playerModel;camera.position.lerp(new T.Vector3(player.x,car?9:7,player.z+(car?17:12)),.15);camera.lookAt(player.x,car?2:1.5,player.z);
 let target=missionPts[missionIndex];if(target&&Math.hypot(player.x-target.x,player.z-target.z)<32){cash+=target.reward;missionIndex++;toast('OBJETIVO COMPLETADO +$'+target.reward.toLocaleString('es-ES'));if(missionIndex>=missionPts.length){document.getElementById('mission').innerHTML='🏆 <b>Todos los recorridos completados.</b><br>¡Explora la ciudad libremente!';marker.visible=false;beacon.visible=false}else{target=missionPts[missionIndex];marker.position.set(target.x,.35,target.z);beacon.position.set(target.x,5,target.z);document.getElementById('mission').innerHTML='📍 <b>Nuevo destino: '+target.name+'</b><br>Recompensa: $'+target.reward.toLocaleString('es-ES')}}document.getElementById('stats').textContent='💵 $'+cash.toLocaleString('es-ES')+'　'+(car?'🚗 En coche':'🚶 A pie')}
 function minimap(){let c=document.getElementById('map').getContext('2d');c.fillStyle='#538d58';c.fillRect(0,0,190,190);c.fillStyle='#2d87a4';c.fillRect(0,0,190,23);c.fillStyle='#555';for(let r=-1100;r<=1100;r+=275){let q=(r+1300)/2600*190;c.fillRect(q-2,0,4,190);c.fillRect(0,q-2,190,4)}c.fillStyle='#c9c6b6';for(let x=-1050;x<=1050;x+=110)for(let z=-1050;z<=1050;z+=110){if(Math.abs(x%275)<72||Math.abs(z%275)<72)continue;c.fillRect((x+1300)/2600*190,(z+1300)/2600*190,5,5)}c.fillStyle='#ffe05a';if(missionIndex<missionPts.length){let t=missionPts[missionIndex];c.fillRect((t.x+1300)/2600*190-3,(t.z+1300)/2600*190-3,7,7)}c.fillStyle='#fff';c.fillRect((player.x+1300)/2600*190-3,(player.z+1300)/2600*190-3,7,7)}
-const clock=new T.Clock();function frame(){let dt=Math.min(clock.getDelta(),.05);update();if(playerMixer)playerMixer.update(dt);renderer.render(scene,camera);minimap();requestAnimationFrame(frame)}frame();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});document.getElementById('loading').style.display='none';
+const clock=new T.Clock();function frame(){let dt=Math.min(clock.getDelta(),.05);update();if(playerMixer)playerMixer.update(dt);crowdMixers.forEach(m=>m.update(dt));renderer.render(scene,camera);minimap();requestAnimationFrame(frame)}frame();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});document.getElementById('loading').style.display='none';
 }catch(e){document.getElementById('loading').textContent='Error al iniciar: '+e.message;console.error(e)}})();
 </script></body></html>
