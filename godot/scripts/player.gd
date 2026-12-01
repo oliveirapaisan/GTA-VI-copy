@@ -11,6 +11,7 @@ var visual: Node3D
 var pitch := -0.18
 
 func _ready() -> void:
+    _setup_controls()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     camera_pivot = Node3D.new()
     camera_pivot.position = Vector3(0, 1.65, 0)
@@ -25,6 +26,19 @@ func _ready() -> void:
     arm.add_child(camera)
     camera_pivot.rotation.x = pitch
     _build_character()
+
+func _setup_controls() -> void:
+    var bindings := {
+        "move_left": KEY_A, "move_right": KEY_D,
+        "move_forward": KEY_W, "move_back": KEY_S,
+        "run": KEY_SHIFT, "jump": KEY_SPACE
+    }
+    for action in bindings:
+        if not InputMap.has_action(action):
+            InputMap.add_action(action)
+        var key_event := InputEventKey.new()
+        key_event.physical_keycode = bindings[action]
+        InputMap.action_add_event(action, key_event)
 
 func _build_character() -> void:
     visual = Node3D.new()
