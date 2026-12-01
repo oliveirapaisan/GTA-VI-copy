@@ -1,18 +1,20 @@
-# LEONIDA — Open World
+# LEONIDA — Proyecto de mundo abierto 3D
 
-Proyecto web 3D de mundo abierto inspirado en los juegos de acción urbana.
+Este repositorio conserva una versión web experimental y añade un proyecto **nativo de Godot 4**.
 
-## Estructura
-- `index.html`: punto de entrada y carga de librerías.
-- `styles.css`: interfaz, HUD y diseño adaptable.
-- `src/game.js`: escena Three.js, ciudad, vehículos, peatones, controles, cámara y misiones.
+## Versión Godot (videojuego 3D)
+La versión principal de desarrollo está en la carpeta `godot/`. Es un proyecto real de Godot 4, no una página HTML.
 
-## Ejecutar
-Abre la web publicada en GitHub Pages. Para trabajar localmente, sirve la carpeta con cualquier servidor estático (por ejemplo, Live Server en VS Code); no hace falta instalar un backend.
+1. Instala Godot 4: https://godotengine.org/download/.
+2. Descarga el repositorio.
+3. En Godot, importa la carpeta `godot` (donde está `project.godot`).
+4. Ejecuta con ▶ o F5.
 
-## Controles
-- WASD o flechas: caminar / conducir.
-- Shift: correr.
-- E: entrar o salir de un coche.
+Incluye ciudad procedural 3D, iluminación y sombras, personaje en tercera persona, peatones móviles y tráfico. Los modelos actuales son geometría procedural provisional; todavía no son personajes ni vehículos de calidad cinematográfica.
 
-Los modelos 3D externos requieren conexión a Internet. Los modelos de personajes se cargan desde sus URLs configuradas en `src/game.js`.
+Controles: WASD mover, Shift correr, ratón mirar, Espacio saltar, Esc liberar el ratón.
+
+**Importante:** GitHub Pages no ejecuta directamente el proyecto nativo. Para jugar a esta versión debes abrirla con Godot y exportarla a tu sistema.
+
+## Versión web experimental
+Los archivos `index.html`, `styles.css` y `src/game.js` forman la versión anterior basada en Three.js, publicada en GitHub Pages. Se mantiene separada de la versión Godot.
