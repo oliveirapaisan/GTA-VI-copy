@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const NPC_SCRIPT = preload("res://scripts/pedestrian.gd")
+const TRAFFIC_SCRIPT = preload("res://scripts/traffic_car.gd")
 
 var rng := RandomNumberGenerator.new()
 var world_environment: WorldEnvironment
@@ -192,7 +193,10 @@ func _spawn_cars() -> void:
 
 func _car(pos: Vector3, color: Color, along_z: bool) -> void:
     var root := Node3D.new()
-    root.name = "Parked_Car"
+    root.name = "Traffic_Car"
+    root.set_script(TRAFFIC_SCRIPT)
+    root.travel_axis = Vector3(0, 0, 1) if along_z else Vector3(1, 0, 0)
+    root.speed = rng.randf_range(5.0, 11.0)
     root.position = pos
     if not along_z:
         root.rotation.y = PI * 0.5
