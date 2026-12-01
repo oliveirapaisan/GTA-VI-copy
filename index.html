@@ -58,7 +58,7 @@ let playerModel=new T.Group();let shirt=mesh(new T.BoxGeometry(.85,1.4,.55),mate
 const pedestrians=[];
 function makePedestrian(x,z,color,axis,dir){
  const g=new T.Group(),skin=material(0xd9a783),shirtMat=material(color),pants=material(0x263344),shoe=material(0x171b20);
- const torso=new T.Mesh(new T.CapsuleGeometry(.32,.65,3,7),shirtMat);torso.position.y=1.25;g.add(torso);
+ const torso=new T.Mesh(new T.CylinderGeometry(.28,.34,.82,10),shirtMat);torso.position.y=1.25;g.add(torso);
  const head=new T.Mesh(new T.SphereGeometry(.24,12,10),skin);head.position.y=1.92;g.add(head);
  const arms=[],legs=[];
  for(const side of [-1,1]){
